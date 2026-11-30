@@ -3,6 +3,7 @@ deadline, and the request's temp file. A render that runs long is a small WebAss
 as the engine's binary: the real engine renders the largest fixture in well under a second."""
 
 import hashlib
+import re
 import tempfile
 import threading
 import time
@@ -104,6 +105,13 @@ def test_a_render_with_a_timeout_of_0_runs_with_no_limit(tmp_path: Path) -> None
 
     assert error is None
     assert elapsed >= 2
+
+
+@pytest.mark.parametrize("seconds", [-1, -60, 1.5, float("nan"), "5", True])
+def test_a_timeout_that_is_not_a_whole_number_from_0_is_refused(seconds: object) -> None:
+    says = f"timeout must be a whole number of seconds, 0 for no limit, not {seconds}"
+    with pytest.raises(ValueError, match=f"^{re.escape(says)}$"):
+        EngineOptions(timeout=seconds)  # type: ignore[arg-type]  # the wrong types are the point
 
 
 def test_a_render_stops_after_5_seconds_when_the_timeout_is_left_out(tmp_path: Path) -> None:
