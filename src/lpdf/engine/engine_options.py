@@ -18,13 +18,15 @@ class EngineOptions:
     ``max_memory_mb`` is the megabytes of memory a render may allocate, its data included, before it stops with an
     ``EngineException`` that names the cap: 1024 when left out, from 1 to 4096.
 
-    :raises ValueError: when ``max_memory_mb`` is not a whole number from 1 to 4096.
+    :raises ValueError: when ``timeout`` is negative, or ``max_memory_mb`` is not a whole number from 1 to 4096.
     """
     wasm_binary: str | None = None
     timeout: int | None = None
     max_memory_mb: int | None = None
 
     def __post_init__(self) -> None:
+        if self.timeout is not None and self.timeout < 0:
+            raise ValueError(f"timeout must be a number of seconds, 0 for no limit, not {self.timeout}")
         mb = self.max_memory_mb
         if mb is not None and (isinstance(mb, bool) or not isinstance(mb, int) or not 1 <= mb <= _MOST_MEMORY_MB):
             raise ValueError(f"max_memory_mb must be a whole number of megabytes from 1 to {_MOST_MEMORY_MB}, not {mb}")

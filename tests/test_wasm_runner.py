@@ -106,6 +106,12 @@ def test_a_render_with_a_timeout_of_0_runs_with_no_limit(tmp_path: Path) -> None
     assert elapsed >= 2
 
 
+@pytest.mark.parametrize("seconds", [-1, -60])
+def test_a_negative_timeout_is_refused(seconds: int) -> None:
+    with pytest.raises(ValueError, match=f"^timeout must be a number of seconds, 0 for no limit, not {seconds}$"):
+        EngineOptions(timeout=seconds)
+
+
 def test_a_render_stops_after_5_seconds_when_the_timeout_is_left_out(tmp_path: Path) -> None:
     engine = PdfEngine(EngineOptions(wasm_binary=_binary(tmp_path, SPIN_FOREVER)))
 

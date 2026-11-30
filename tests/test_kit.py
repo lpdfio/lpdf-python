@@ -82,6 +82,13 @@ def test_layout_wrapper():
     assert "nodes" in d
 
 
+def test_a_layout_needs_no_attributes():
+    assert L.layout().to_dict() == {"type": "layout", "attrs": {}, "nodes": []}
+    assert L.layout(nodes=[L.text(NoAttr, ["hi"])]).to_dict()["nodes"] == [
+        {"type": "text", "attrs": {}, "nodes": ["hi"]},
+    ]
+
+
 def test_layout_margin():
     layout = L.layout(LayoutAttr(margin="20pt 30pt"), [])
     assert layout.to_dict()["attrs"] == {"margin": "20pt 30pt"}
@@ -108,6 +115,15 @@ def test_document_includes_version():
     d = doc.to_dict()
     assert d["version"] == 1
     assert d["type"] == "document"
+
+
+def test_a_document_takes_its_sections_as_nodes():
+    section = L.section(NoAttr, [L.layout()])
+    by_position = L.document(DocumentAttr(size="A4"), [section]).to_dict()
+    by_name = L.document(DocumentAttr(size="A4"), nodes=[section]).to_dict()
+
+    assert by_name == by_position
+    assert [n["type"] for n in by_name["nodes"]] == ["section"]
 
 
 def test_document_with_meta_and_tokens():

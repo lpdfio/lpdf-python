@@ -108,7 +108,7 @@ class L:
     @staticmethod
     def document(
         attrs: DocumentAttr | None = None,
-        sections: list[SectionNode] | None = None,
+        nodes: list[SectionNode] | None = None,
     ) -> PdfDocument:
         """Build the root document node."""
         doc_attrs: dict = options_to_attrs(attrs, skip=("assets", "tokens", "meta", "output", "attachments"))
@@ -122,7 +122,7 @@ class L:
             doc_attrs["output"] = attrs.output.to_dict()
         if attrs is not None and attrs.attachments is not None:
             doc_attrs["attachments"] = [options_to_attrs(file) for file in attrs.attachments]
-        return PdfDocument(doc_attrs, sections or [])
+        return PdfDocument(doc_attrs, nodes or [])
 
     @staticmethod
     def section(
@@ -134,7 +134,7 @@ class L:
         return SectionNode(options_to_attrs(attrs), nodes or [])
 
     @staticmethod
-    def layout(attrs: LayoutAttr | None, nodes: list | None = None) -> SectionLayout:
+    def layout(attrs: LayoutAttr | None = None, nodes: list | None = None) -> SectionLayout:
         """Wrap layout nodes into a layout block, which keeps them inside its margin."""
         return SectionLayout(options_to_attrs(attrs), nodes or [])
 
