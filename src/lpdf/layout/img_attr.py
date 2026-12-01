@@ -26,15 +26,11 @@ class ImgAttr:
     # after the other children, shared equally if several on the line use fill, and never moves
     # to the next line; in a column it takes the full width.
     width: str | None = None
-    font: str | None = None
-    font_size: str | None = None
-    gap: str | None = None
     padding: str | None = None
     background: str | None = None
     border: str | None = None
     radius: str | None = None
     paginate: str | None = None
-    debug: bool | None = None
     # Puts the element, and everything in it, in an optional content group, which the viewer
     # shows or hides. print: printed, and not shown on screen. screen: shown on screen, and not
     # printed. The element keeps its room either way, so nothing moves. An element with a group
