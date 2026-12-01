@@ -17,9 +17,8 @@ class RegionAttr:
     covers, and those columns flow around it, filling above it and carrying on below it.
     """
 
-    # Which edge the region sticks to. top and bottom work. left and right pass validation but
-    # are not implemented yet. inset places the region inside the columns, where top, height,
-    # col and colspan say.
+    # Which edge the region sticks to: top or bottom. inset places the region inside the
+    # columns, where top, height, col and colspan say.
     pin: str
     # Which pages show the region: each, first, last, odd, even, or a range such as 2-last. odd
     # and even follow the number printed on the page, so in a section that starts on page 4 even
@@ -28,7 +27,6 @@ class RegionAttr:
     # without it; if it then pushes text on to a new page, it stays where it is, one page before
     # the end.
     page: str | None = None
-    w: str | None = None
     debug: bool | None = None
     # For pin set to inset: the column the inset starts in, counted from 1 at the left. Defaults
     # to 1. With colspan, it may not run past the section's columns. An error on any other pin.
