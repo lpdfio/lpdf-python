@@ -5,6 +5,7 @@ from .merge_options import MergeOptions
 from .merge_source import MergeSource
 from .render_options import RenderOptions
 from .stamp_attr import StampAttr
+from .stamp_options import StampOptions
 from .wasm_runner import WasmRunner
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "MergeSource",
     "RenderOptions",
     "StampAttr",
+    "StampOptions",
     "WasmRunner",
 ]
