@@ -16,6 +16,7 @@ from .engine.merge_options import MergeOptions
 from .engine.merge_source import MergeSource
 from .engine.render_options import RenderOptions
 from .engine.stamp_attr import StampAttr
+from .engine.stamp_options import StampOptions
 
 # kit subpackage
 from .kit.document import PdfDocument

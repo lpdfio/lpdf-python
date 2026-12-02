@@ -6,7 +6,7 @@ import zlib
 
 import pytest
 
-from lpdf import L, PdfEngine, StampAttr
+from lpdf import L, PdfEngine, StampAttr, StampOptions
 from lpdf.engine import EngineException
 
 
@@ -73,3 +73,38 @@ def test_a_page_the_pdf_does_not_have_and_an_image_that_is_not_a_png_are_engine_
 def test_an_image_that_is_not_bytes_is_a_type_error() -> None:
     with pytest.raises(TypeError, match="stamp 1: image must be the PNG's bytes"):
         PdfEngine().stamp(b"", [StampAttr(image="seal.png", page="1", x="0pt", y="0pt", width="1pt", height="1pt")])
+
+
+def _certified_pdf() -> bytes:
+    """A PDF of one blank page that is certified: its catalog's ``/Perms`` holds a ``/DocMDP`` signature, so the engine
+    counts it as signed."""
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R /Perms << /DocMDP << /Type /Sig >> >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+    ]
+    text = "%PDF-1.7\n"
+    offsets = ""
+    for i, body in enumerate(objects, start=1):
+        offsets += f"{len(text):010d} 00000 n \n"
+        text += f"{i} 0 obj\n{body}\nendobj\n"
+    xref = len(text)
+    size = len(objects) + 1
+    text += f"xref\n0 {size}\n0000000000 65535 f \n{offsets}"
+    text += f"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+    return text.encode("ascii")
+
+
+def test_a_signed_pdf_is_an_engine_error_unless_allow_signed_is_set() -> None:
+    pdf = _certified_pdf()
+    stamps = [StampAttr(image=_png(10, 10), page="1", anchor="center", width="50pt", height="50pt")]
+    engine = PdfEngine()
+    signed = (
+        "the PDF is signed, and Acrobat shows a signature as invalid once a stamp has changed a page after signing: "
+        "set the allow-signed option to stamp it anyway"
+    )
+    with pytest.raises(EngineException, match=re.escape(signed)):
+        engine.stamp(pdf, stamps)
+    out = engine.stamp(pdf, stamps, StampOptions(allow_signed=True))
+    assert out.startswith(pdf)
+    assert "/LpdfStamp0 Do" in _update(pdf, out)
