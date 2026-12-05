@@ -27,7 +27,7 @@ _NO_DEADLINE = 2**62
 
 # What a request runs, by its method, as its timeout's error names it: "The reading of the invoice timed out after 5
 # seconds." Any other method's is "the render".
-_WORK = {"extract_invoice_data": "reading of the invoice"}
+_WORK = {"extract_invoice_data": "reading of the invoice", "stamp": "stamp", "merge": "merge", "split": "split"}
 
 
 def _advance_epoch(engine: wasmtime.Engine) -> None:
