@@ -4,10 +4,7 @@ import re
 
 import pytest
 
-from lpdf import EngineException, MergeOptions, MergeSource, PdfEngine, RenderOptions
-
-# What the SDK puts before the engine's message in an EngineException.
-_PREFIX = "lpdf render error: "
+from lpdf import EngineException, MergeOptions, PdfEngine, PdfSource, RenderOptions
 
 
 def _pdf(pages: int = 1, output: str = "", options: RenderOptions | None = None) -> bytes:
@@ -17,13 +14,13 @@ def _pdf(pages: int = 1, output: str = "", options: RenderOptions | None = None)
 
 
 def _page_count(output: bytes) -> int:
-    """How many pages a merged PDF has: its page objects, which the merge writes uncompressed."""
+    """How many pages a PDF that a merge or a split wrote has: its page objects, which both write uncompressed."""
     return len(re.findall(r"/Type\s*/Page(?![s\w])", output.decode("latin-1")))
 
 
 def _message(error: pytest.ExceptionInfo[EngineException]) -> str:
-    """The engine's message of an error, as the engine wrote it."""
-    return str(error.value).removeprefix(_PREFIX)
+    """The message of an error, the engine's own."""
+    return str(error.value)
 
 
 def _signed_pdf() -> bytes:
@@ -47,14 +44,14 @@ def _signed_pdf() -> bytes:
 
 
 def test_returns_one_pdf_with_the_pages_of_the_sources() -> None:
-    output = PdfEngine().merge([MergeSource(name="a.pdf", pdf=_pdf(2)), MergeSource(name="b.pdf", pdf=_pdf(1))])
+    output = PdfEngine().merge([PdfSource(name="a.pdf", pdf=_pdf(2)), PdfSource(name="b.pdf", pdf=_pdf(1))])
     assert output.startswith(b"%PDF-")
     assert _page_count(output) == 3
 
 
 def test_puts_the_pages_in_the_order_of_the_sources() -> None:
     # With double_sided a blank side follows a document of odd length unless it is the last: the order decides how many.
-    odd, even = MergeSource(name="odd.pdf", pdf=_pdf(1)), MergeSource(name="even.pdf", pdf=_pdf(2))
+    odd, even = PdfSource(name="odd.pdf", pdf=_pdf(1)), PdfSource(name="even.pdf", pdf=_pdf(2))
     engine = PdfEngine()
     assert _page_count(engine.merge([odd, even], MergeOptions(double_sided=True))) == 4
     assert _page_count(engine.merge([even, odd], MergeOptions(double_sided=True))) == 3
@@ -63,9 +60,9 @@ def test_puts_the_pages_in_the_order_of_the_sources() -> None:
 def test_adds_a_blank_side_after_a_document_with_an_odd_number_of_pages_with_double_sided_and_none_after_the_last() -> None:
     odd, even = _pdf(1), _pdf(2)
     sources = [
-        MergeSource(name="odd.pdf", pdf=odd),
-        MergeSource(name="even.pdf", pdf=even),
-        MergeSource(name="odd-again.pdf", pdf=odd),
+        PdfSource(name="odd.pdf", pdf=odd),
+        PdfSource(name="even.pdf", pdf=even),
+        PdfSource(name="odd-again.pdf", pdf=odd),
     ]
     engine = PdfEngine()
     assert _page_count(engine.merge(sources)) == 4
@@ -74,7 +71,7 @@ def test_adds_a_blank_side_after_a_document_with_an_odd_number_of_pages_with_dou
 
 def test_raises_an_error_that_names_the_file_that_is_not_a_pdf() -> None:
     with pytest.raises(EngineException) as error:
-        PdfEngine().merge([MergeSource(name="a.pdf", pdf=_pdf()), MergeSource(name="notes.txt", pdf=b"hello")])
+        PdfEngine().merge([PdfSource(name="a.pdf", pdf=_pdf()), PdfSource(name="notes.txt", pdf=b"hello")])
     assert _message(error) == "notes.txt: the file is not a PDF: it doesn't start with %PDF-"
 
 
@@ -82,17 +79,17 @@ def test_refuses_a_file_whose_owner_restricts_printing_or_copying_unless_allow_r
     limited = _pdf(1, '<output encrypt="aes-256" allow="print"/>', RenderOptions(owner_password="owner"))
     engine = PdfEngine()
     with pytest.raises(EngineException) as error:
-        engine.merge([MergeSource(name="limited.pdf", pdf=limited)])
+        engine.merge([PdfSource(name="limited.pdf", pdf=limited)])
     assert _message(error) == (
         "limited.pdf: the owner restricts printing or copying: set the allow-restricted option to merge it anyway"
     )
-    output = engine.merge([MergeSource(name="limited.pdf", pdf=limited)], MergeOptions(allow_restricted=True))
+    output = engine.merge([PdfSource(name="limited.pdf", pdf=limited)], MergeOptions(allow_restricted=True))
     assert _page_count(output) == 1
     assert "/Encrypt" not in output.decode("latin-1")
 
 
 def test_refuses_a_signed_file_unless_allow_signed_is_set() -> None:
-    signed = [MergeSource(name="signed.pdf", pdf=_signed_pdf())]
+    signed = [PdfSource(name="signed.pdf", pdf=_signed_pdf())]
     engine = PdfEngine()
     with pytest.raises(EngineException) as error:
         engine.merge(signed)
@@ -110,6 +107,6 @@ def test_raises_an_error_for_an_empty_list() -> None:
 def test_a_source_that_is_not_a_name_and_bytes_is_a_type_error() -> None:
     engine = PdfEngine()
     with pytest.raises(TypeError, match=r"source 1 \(a\.pdf\): pdf must be the PDF's bytes"):
-        engine.merge([MergeSource(name="a.pdf", pdf="bytes")])  # type: ignore[arg-type]  # the wrong type is the test
-    with pytest.raises(TypeError, match="source 1: must be a MergeSource with a name"):
+        engine.merge([PdfSource(name="a.pdf", pdf="bytes")])  # type: ignore[arg-type]  # the wrong type is the test
+    with pytest.raises(TypeError, match="source 1: must be a PdfSource with a name"):
         engine.merge([{"name": "a.pdf", "pdf": _pdf()}])  # type: ignore[list-item]  # the wrong type is the test
