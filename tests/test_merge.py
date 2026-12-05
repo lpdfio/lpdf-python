@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from lpdf import EngineException, MergeOptions, PdfSource, PdfEngine, RenderOptions
+from lpdf import EngineException, MergeOptions, PdfEngine, PdfSource, RenderOptions
 
 # What the SDK puts before the engine's message in an EngineException.
 _PREFIX = "lpdf render error: "
@@ -17,7 +17,7 @@ def _pdf(pages: int = 1, output: str = "", options: RenderOptions | None = None)
 
 
 def _page_count(output: bytes) -> int:
-    """How many pages a merged PDF has: its page objects, which the merge writes uncompressed."""
+    """How many pages a PDF that a merge or a split wrote has: its page objects, which both write uncompressed."""
     return len(re.findall(r"/Type\s*/Page(?![s\w])", output.decode("latin-1")))
 
 

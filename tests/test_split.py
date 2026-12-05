@@ -1,31 +1,10 @@
 """Split: an existing PDF cut into pieces, each a PDF made for printing, through the engine's ``split`` request."""
 
-import re
-
 import pytest
 
 from lpdf import EngineException, PdfEngine, PdfSource, RenderOptions, SplitOptions
 
-from .test_merge import _signed_pdf
-
-# What the SDK puts before the engine's message in an EngineException.
-_PREFIX = "lpdf render error: "
-
-
-def _pdf(pages: int = 1, output: str = "", options: RenderOptions | None = None) -> bytes:
-    """A PDF of ``pages`` pages, rendered by the engine, with an owner password and ``output`` when it has them."""
-    sections = "".join(f"<section><layout><text>Page {i}</text></layout></section>" for i in range(1, pages + 1))
-    return PdfEngine().render(f'<lpdf version="1"><document>{output}{sections}</document></lpdf>', options)
-
-
-def _page_count(output: bytes) -> int:
-    """How many pages a piece has: its page objects, which the split writes uncompressed."""
-    return len(re.findall(r"/Type\s*/Page(?![s\w])", output.decode("latin-1")))
-
-
-def _message(error: pytest.ExceptionInfo[EngineException]) -> str:
-    """The engine's message of an error, as the engine wrote it."""
-    return str(error.value).removeprefix(_PREFIX)
+from .test_merge import _message, _page_count, _pdf, _signed_pdf
 
 
 def test_returns_a_pdf_for_each_page_scope_in_order_with_the_pages_it_names() -> None:
