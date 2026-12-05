@@ -446,8 +446,9 @@ class PdfEngine:
         return them in order: ``split_every(source, 1)`` is a PDF for each page. It makes and refuses pieces as
         ``split`` does.
 
-        :raises EngineException: when ``pages`` is not a whole number, 1 or more, or makes more than 10,000 pieces, or
-            the file is refused as ``split`` refuses it. The message names the file.
+        :raises EngineException: when ``pages`` is not a whole number, 1 or more, or makes more than 10,000 pieces;
+            when the file is refused as ``split`` refuses it; or when the split runs past the timeout or needs more than
+            ``max_memory_mb``, or the engine crashes. The message names the file.
         :raises TypeError: when the source is not a ``PdfSource`` with a name and the PDF's bytes.
         """
         return self._split(source, {"every": pages}, options)

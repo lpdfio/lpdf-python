@@ -6,9 +6,6 @@ import pytest
 
 from lpdf import EngineException, MergeOptions, PdfEngine, PdfSource, RenderOptions
 
-# What the SDK puts before the engine's message in an EngineException.
-_PREFIX = "lpdf render error: "
-
 
 def _pdf(pages: int = 1, output: str = "", options: RenderOptions | None = None) -> bytes:
     """A PDF of ``pages`` pages, rendered by the engine, with an owner password and ``output`` when it has them."""
@@ -22,8 +19,8 @@ def _page_count(output: bytes) -> int:
 
 
 def _message(error: pytest.ExceptionInfo[EngineException]) -> str:
-    """The engine's message of an error, as the engine wrote it."""
-    return str(error.value).removeprefix(_PREFIX)
+    """The message of an error, the engine's own."""
+    return str(error.value)
 
 
 def _signed_pdf() -> bytes:

@@ -25,8 +25,8 @@ _TICKS_PER_SECOND = 10
 # The deadline of a render with no limit. A store's deadline is 0 until it is set, which stops it at the first tick.
 _NO_DEADLINE = 2**62
 
-# What a request runs, by its method, as its timeout's error names it: "The reading of the invoice timed out after 5
-# seconds." Any other method's is "the render".
+# What a request runs, by its method, as the errors of its timeout and of a crash name it: "The reading of the
+# invoice timed out after 5 seconds." Any other method's is "the render".
 _WORK = {"extract_invoice_data": "reading of the invoice", "stamp": "stamp", "merge": "merge", "split": "split"}
 
 
@@ -88,11 +88,12 @@ class WasmRunner:
         work = _WORK.get(payload.get("method"), "render")
         response = json.loads(self._run(json.dumps(request).encode(), work))
         if "error" in response:
-            raise EngineException(f"lpdf render error: {response['error']}")
+            raise EngineException(response["error"])
         return response
 
     def _run(self, request: bytes, work: str) -> bytes:
-        """The engine's response to ``request``; ``work`` names what it runs in the timeout's error."""
+        """The engine's response to ``request``; ``work`` names what it runs in the errors of its timeout and of a
+        crash."""
         engine, instance_pre = self._compiled()
         # WASI reads stdin only from a file or from this process's own stdin, so the request goes through a file. The
         # response and the engine's messages come back through files too: Wasmtime calls a Python callback for them

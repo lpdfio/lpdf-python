@@ -227,7 +227,7 @@ def test_fills_a_template_through_the_map_given_and_refuses_a_name_the_map_lacks
         LCrossIndustryInvoice.generate_pdf(engine(), typo, invoice_xml=invoice("en16931.xml"), invoice_map=RECHNUNG_MAP,
                                            created_on=CREATED_ON)
     assert str(refused.value) == (
-        "lpdf render error: data-value=\"rechnung:nummr\": 'nummr' is not in the map: the invoice map has nummer"
+        "data-value=\"rechnung:nummr\": 'nummr' is not in the map: the invoice map has nummer"
     )
 
 
