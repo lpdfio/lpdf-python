@@ -10,7 +10,7 @@ from typing import ClassVar
 
 import wasmtime
 
-from .engine_exception import ENGINE_CRASHED, EngineException
+from .engine_exception import EngineException, engine_crashed
 from .engine_options import DEFAULT_MAX_MEMORY_MB
 
 DEFAULT_TIMEOUT = 5
@@ -124,7 +124,7 @@ class WasmRunner:
                 raise EngineException(f"The {work} timed out after {_seconds(self._timeout)}.") from trap
             # Any other trap is a crash: a bug, a stack that ran out, or memory that did before the cap stopped the
             # render. Each render has a store of its own, so the next one starts on a fresh engine.
-            crashed = EngineException(ENGINE_CRASHED)
+            crashed = EngineException(engine_crashed(work))
             if stderr := _stderr(files):
                 crashed.add_note(f"Stderr: {stderr}")
             raise crashed from trap

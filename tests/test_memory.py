@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import wasmtime
 
-from lpdf import EngineException, EngineOptions, L, PdfEngine, RenderOptions
+from lpdf import EngineException, EngineOptions, L, PdfEngine, PdfSource, RenderOptions, StampAttr
 
 from .snapshot_helper import FIXTURES, HAS_FIXTURES, compare_or_update
 
@@ -129,6 +129,29 @@ def test_a_document_nested_101_levels_deep_fails_with_the_depth_error_as_xml_and
 
     assert DEPTH_ERROR in str(xml.value)
     assert DEPTH_ERROR in str(tree.value)
+
+
+def test_a_split_a_merge_and_a_stamp_that_crash_name_their_work_and_ask_for_their_pdfs(tmp_path: Path) -> None:
+    binary = tmp_path / "engine.wasm"
+    binary.write_bytes(wasmtime.wat2wasm('(module (func (export "_start") unreachable))'))
+    engine = PdfEngine(EngineOptions(wasm_binary=str(binary)))
+    source = PdfSource(name="bad.pdf", pdf=b"%PDF-")
+    # The stand-in traps before it reads anything, so any bytes stand for the PNG.
+    stamp = StampAttr(image=b"\x89", page="1", x="0pt", y="0pt", width="1pt", height="1pt")
+    runs = [
+        ("split", "the PDF", lambda: engine.split(source, ["1"])),
+        ("split", "the PDF", lambda: engine.split_every(source, 1)),
+        ("merge", "the PDFs", lambda: engine.merge([source])),
+        ("stamp", "the PDF", lambda: engine.stamp(b"%PDF-", [stamp])),
+    ]
+
+    for work, files, run in runs:
+        with pytest.raises(EngineException) as crashed:
+            run()
+        assert str(crashed.value) == (
+            f"The engine crashed during the {work}. This is a bug in Lpdf, or the {work} ran out of memory before its "
+            f"cap stopped it: please report it with {files} at https://github.com/lpdfio/lpdf/issues."
+        )
 
 
 @pytest.mark.parametrize("wat, code", [
