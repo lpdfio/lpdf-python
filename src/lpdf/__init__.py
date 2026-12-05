@@ -13,8 +13,9 @@ from .engine.engine_exception import EngineException
 from .engine.engine_options import EngineOptions
 from .engine.invoice_format import InvoiceFormat
 from .engine.merge_options import MergeOptions
-from .engine.merge_source import MergeSource
+from .engine.pdf_source import PdfSource
 from .engine.render_options import RenderOptions
+from .engine.split_options import SplitOptions
 from .engine.stamp_attr import StampAttr
 from .engine.stamp_options import StampOptions
 

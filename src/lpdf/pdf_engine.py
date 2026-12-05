@@ -12,8 +12,9 @@ from pathlib import Path
 from .engine.engine_exception import EngineException
 from .engine.engine_options import EngineOptions
 from .engine.merge_options import MergeOptions
-from .engine.merge_source import MergeSource
+from .engine.pdf_source import PdfSource
 from .engine.render_options import RenderOptions
+from .engine.split_options import SplitOptions
 from .engine.stamp_attr import StampAttr
 from .engine.stamp_options import StampOptions
 from .engine.wasm_runner import WasmRunner
@@ -27,6 +28,19 @@ def _tree_asset_srcs(attrs: dict, kind: str) -> dict[str, str]:
 
 
 _ENTROPY_BYTES = 32
+
+
+def _source_json(source: PdfSource, which: str) -> dict[str, str]:
+    """``source`` as a request carries it: its name and its bytes as base64. ``which`` is the source as an error
+    names it, such as ``source 2`` or ``the source``.
+
+    :raises TypeError: when it is not a ``PdfSource`` with a name and the PDF's bytes.
+    """
+    if not isinstance(source, PdfSource) or not isinstance(source.name, str):
+        raise TypeError(f"{which}: must be a PdfSource with a name, a string, and the PDF's bytes in pdf")
+    if not isinstance(source.pdf, (bytes, bytearray, memoryview)):
+        raise TypeError(f"{which} ({source.name}): pdf must be the PDF's bytes")
+    return {"name": source.name, "pdf": base64.b64encode(source.pdf).decode()}
 
 
 def _encryption_payload(options: RenderOptions | None) -> dict:
@@ -362,7 +376,7 @@ class PdfEngine:
             raise EngineException("Unexpected response from the engine.")
         return base64.b64decode(response["pdf"])
 
-    def merge(self, sources: Sequence[MergeSource], options: MergeOptions | None = None) -> bytes:
+    def merge(self, sources: Sequence[PdfSource], options: MergeOptions | None = None) -> bytes:
         """Merge existing PDFs into one PDF made for printing, and return it. Nothing is laid out: each source page is
         drawn on a page of the size it has as a viewer shows it, in the order of ``sources``, with the annotations that
         print flattened from their stored appearances, so forms, links and bookmarks are gone and what prints is what
@@ -371,23 +385,18 @@ class PdfEngine:
 
         Each source opens without a password. A file that needs one, a file whose owner password restricts printing or
         copying (unless ``allow_restricted``), a signed file (unless ``allow_signed``), a form field that has a value
-        and no stored appearance, which would print blank, and a file that can't be read are each an error that names
-        the file. ``double_sided`` adds a blank side after a document with an odd number of pages. Without a license
+        and no stored appearance, which would print blank, or a value in a form that asks a viewer to redraw its fields
+        (NeedAppearances), which may print out of date, and a file that can't be read are each an error that names the
+        file. ``double_sided`` adds a blank side after a document with an odd number of pages. Without a license
         key each merged page gets the attribution line in its top-right corner, with no link.
 
         The merge blocks until it is done, with the engine's ``timeout`` and ``max_memory_mb``, as a render does.
 
         :raises EngineException: for any of the errors above, when ``sources`` is empty, or when the merge runs past
             the timeout or needs more than ``max_memory_mb``, or the engine crashes.
-        :raises TypeError: when a source is not a ``MergeSource`` with a name and the PDF's bytes.
+        :raises TypeError: when a source is not a ``PdfSource`` with a name and the PDF's bytes.
         """
-        request_sources = []
-        for i, source in enumerate(sources, start=1):
-            if not isinstance(source, MergeSource) or not isinstance(source.name, str):
-                raise TypeError(f"source {i}: must be a MergeSource with a name, a string, and the PDF's bytes in pdf")
-            if not isinstance(source.pdf, (bytes, bytearray, memoryview)):
-                raise TypeError(f"source {i} ({source.name}): pdf must be the PDF's bytes")
-            request_sources.append({"name": source.name, "pdf": base64.b64encode(source.pdf).decode()})
+        request_sources = [_source_json(source, f"source {i}") for i, source in enumerate(sources, start=1)]
 
         options = options or MergeOptions()
         response = self._runner().invoke({
@@ -405,6 +414,61 @@ class PdfEngine:
         if "pdf" not in response:
             raise EngineException("Unexpected response from the engine.")
         return base64.b64decode(response["pdf"])
+
+    def split(self, source: PdfSource, pieces: Sequence[str], options: SplitOptions | None = None) -> list[bytes]:
+        """Split an existing PDF into a PDF for each page scope of ``pieces``, and return them in order. A scope is
+        written as a stamp's ``page`` is: ``3``, ``2-4``, ``1,3,5-last``, ``last``, ``odd``, ``even`` or ``each``. A
+        piece holds its scope's pages in the file's order, each once, and pieces may share pages.
+
+        Each piece is made as ``merge`` makes its pages: each page drawn as it looked, with the annotations that print
+        flattened, so forms, links and bookmarks are gone. A piece holds only what its pages use, so one page of a long
+        file comes out small. The file is refused as ``merge`` refuses one, and every error names it, and the piece and
+        its scope when it is about one: ``contract.pdf: piece 2 (4-9): the PDF has no page 9: it has 5 pages``. A split
+        makes 10,000 pieces at most. Without a license key each page of each piece gets the attribution line.
+
+        The split blocks until it is done, with the engine's ``timeout`` and ``max_memory_mb``, as a render does.
+
+        :raises EngineException: when no piece is given, or more than 10,000; when a scope can't be read or names a page
+            the file doesn't have, or none; when the file is not a PDF, can't be read, needs a password to open, or is
+            signed or restricted without the option that allows it; when a form field on a piece's page has a value and
+            no stored appearance, which would print blank, or a value in a form that asks a viewer to redraw its fields
+            (NeedAppearances), which may print out of date; or when the split runs past the timeout or needs more than
+            ``max_memory_mb``, or the engine crashes.
+        :raises TypeError: when the source is not a ``PdfSource`` with a name and the PDF's bytes, or ``pieces`` is one
+            string rather than a list of them.
+        """
+        if isinstance(pieces, str):
+            raise TypeError("pieces must be a list of page scopes, such as ['1', '2-4'], not one string")
+        return self._split(source, {"pieces": list(pieces)}, options)
+
+    def split_every(self, source: PdfSource, pages: int, options: SplitOptions | None = None) -> list[bytes]:
+        """Split an existing PDF into pieces of ``pages`` pages each, the last one shorter when they don't divide, and
+        return them in order: ``split_every(source, 1)`` is a PDF for each page. It makes and refuses pieces as
+        ``split`` does.
+
+        :raises EngineException: when ``pages`` is not a whole number, 1 or more, or makes more than 10,000 pieces;
+            when the file is refused as ``split`` refuses it; or when the split runs past the timeout or needs more than
+            ``max_memory_mb``, or the engine crashes. The message names the file.
+        :raises TypeError: when the source is not a ``PdfSource`` with a name and the PDF's bytes.
+        """
+        return self._split(source, {"every": pages}, options)
+
+    def _split(self, source: PdfSource, cut: dict, options: SplitOptions | None) -> list[bytes]:
+        """The engine's ``split`` of ``source``, cut by ``cut``, its ``pieces`` or its ``every``."""
+        request_source = _source_json(source, "the source")
+        options = options or SplitOptions()
+        response = self._runner().invoke({
+            "method": "split",
+            "key": self._license_key,
+            # See render: without the clock the engine cannot check the key's expiry.
+            "now": int(time.time()),
+            "source": request_source,
+            **cut,
+            "options": {"allow-signed": options.allow_signed, "allow-restricted": options.allow_restricted},
+        })
+        if not isinstance(response.get("pdfs"), list):
+            raise EngineException("Unexpected response from the engine.")
+        return [base64.b64decode(piece) for piece in response["pdfs"]]
 
     def _runner(self) -> WasmRunner:
         return WasmRunner(

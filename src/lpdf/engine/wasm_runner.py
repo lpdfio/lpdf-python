@@ -10,7 +10,7 @@ from typing import ClassVar
 
 import wasmtime
 
-from .engine_exception import ENGINE_CRASHED, EngineException
+from .engine_exception import EngineException, engine_crashed
 from .engine_options import DEFAULT_MAX_MEMORY_MB
 
 DEFAULT_TIMEOUT = 5
@@ -25,9 +25,9 @@ _TICKS_PER_SECOND = 10
 # The deadline of a render with no limit. A store's deadline is 0 until it is set, which stops it at the first tick.
 _NO_DEADLINE = 2**62
 
-# What a request runs, by its method, as its timeout's error names it: "The reading of the invoice timed out after 5
-# seconds." Any other method's is "the render".
-_WORK = {"extract_invoice_data": "reading of the invoice"}
+# What a request runs, by its method, as the errors of its timeout and of a crash name it: "The reading of the
+# invoice timed out after 5 seconds." Any other method's is "the render".
+_WORK = {"extract_invoice_data": "reading of the invoice", "stamp": "stamp", "merge": "merge", "split": "split"}
 
 
 def _advance_epoch(engine: wasmtime.Engine) -> None:
@@ -88,11 +88,12 @@ class WasmRunner:
         work = _WORK.get(payload.get("method"), "render")
         response = json.loads(self._run(json.dumps(request).encode(), work))
         if "error" in response:
-            raise EngineException(f"lpdf render error: {response['error']}")
+            raise EngineException(response["error"])
         return response
 
     def _run(self, request: bytes, work: str) -> bytes:
-        """The engine's response to ``request``; ``work`` names what it runs in the timeout's error."""
+        """The engine's response to ``request``; ``work`` names what it runs in the errors of its timeout and of a
+        crash."""
         engine, instance_pre = self._compiled()
         # WASI reads stdin only from a file or from this process's own stdin, so the request goes through a file. The
         # response and the engine's messages come back through files too: Wasmtime calls a Python callback for them
@@ -124,7 +125,7 @@ class WasmRunner:
                 raise EngineException(f"The {work} timed out after {_seconds(self._timeout)}.") from trap
             # Any other trap is a crash: a bug, a stack that ran out, or memory that did before the cap stopped the
             # render. Each render has a store of its own, so the next one starts on a fresh engine.
-            crashed = EngineException(ENGINE_CRASHED)
+            crashed = EngineException(engine_crashed(work))
             if stderr := _stderr(files):
                 crashed.add_note(f"Stderr: {stderr}")
             raise crashed from trap

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import wasmtime
 
-from lpdf import EngineException, EngineOptions, PdfEngine, RenderOptions
+from lpdf import EngineException, EngineOptions, PdfEngine, PdfSource, RenderOptions, StampAttr
 
 from .snapshot_helper import FIXTURES, HAS_FIXTURES, SNAPSHOTS
 
@@ -96,6 +96,24 @@ def test_a_render_past_its_timeout_throws_naming_the_limit(tmp_path: Path) -> No
     assert isinstance(error, EngineException)
     assert str(error) == "The render timed out after 1 second."
     assert 1 <= elapsed < 1.5
+
+
+def test_a_split_a_merge_and_a_stamp_past_the_timeout_throw_naming_the_work(tmp_path: Path) -> None:
+    engine = PdfEngine(EngineOptions(wasm_binary=_binary(tmp_path, SPIN_FOREVER), timeout=1))
+    source = PdfSource(name="long.pdf", pdf=b"%PDF-")
+    # The stand-in reads nothing, so any bytes stand for the PNG.
+    stamp = StampAttr(image=b"\x89", page="1", x="0pt", y="0pt", width="1pt", height="1pt")
+    runs = [
+        ("split", lambda: engine.split(source, ["1"])),
+        ("split", lambda: engine.split_every(source, 1)),
+        ("merge", lambda: engine.merge([source])),
+        ("stamp", lambda: engine.stamp(b"%PDF-", [stamp])),
+    ]
+
+    for work, run in runs:
+        with pytest.raises(EngineException) as error:
+            run()
+        assert str(error.value) == f"The {work} timed out after 1 second."
 
 
 def test_a_render_with_a_timeout_of_0_runs_with_no_limit(tmp_path: Path) -> None:
