@@ -429,8 +429,9 @@ class PdfEngine:
 
         :raises EngineException: when no piece is given, or more than 10,000; when a scope can't be read or names a page
             the file doesn't have, or none; when the file is not a PDF, can't be read, needs a password to open, or is
-            signed or restricted without the option that allows it; or when the split runs past the timeout or needs
-            more than ``max_memory_mb``, or the engine crashes.
+            signed or restricted without the option that allows it; when a form field on a piece's page has a value and
+            no stored appearance, which would print blank; or when the split runs past the timeout or needs more than
+            ``max_memory_mb``, or the engine crashes.
         :raises TypeError: when the source is not a ``PdfSource`` with a name and the PDF's bytes, or ``pieces`` is one
             string rather than a list of them.
         """
