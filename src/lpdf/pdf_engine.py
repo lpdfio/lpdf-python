@@ -448,7 +448,7 @@ class PdfEngine:
 
         :raises EngineException: when ``pages`` is not a whole number, 1 or more, or makes more than 10,000 pieces;
             when the file is refused as ``split`` refuses it; or when the split runs past the timeout or needs more than
-            ``max_memory_mb``, or the engine crashes. The message names the file.
+            ``max_memory_mb``, or the engine crashes. A refusal's message names the file.
         :raises TypeError: when the source is not a ``PdfSource`` with a name and the PDF's bytes.
         """
         return self._split(source, {"every": pages}, options)

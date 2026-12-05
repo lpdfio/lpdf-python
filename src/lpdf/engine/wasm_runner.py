@@ -25,8 +25,9 @@ _TICKS_PER_SECOND = 10
 # The deadline of a render with no limit. A store's deadline is 0 until it is set, which stops it at the first tick.
 _NO_DEADLINE = 2**62
 
-# What a request runs, by its method, as the errors of its timeout and of a crash name it: "The reading of the
-# invoice timed out after 5 seconds." Any other method's is "the render".
+# What a request runs, by its method, as its timeout's error names it: "The reading of the invoice timed out after 5
+# seconds." Any other method's is "the render". A crash's error names a stamp, a merge or a split, and calls any other
+# work a render.
 _WORK = {"extract_invoice_data": "reading of the invoice", "stamp": "stamp", "merge": "merge", "split": "split"}
 
 
