@@ -385,8 +385,9 @@ class PdfEngine:
 
         Each source opens without a password. A file that needs one, a file whose owner password restricts printing or
         copying (unless ``allow_restricted``), a signed file (unless ``allow_signed``), a form field that has a value
-        and no stored appearance, which would print blank, and a file that can't be read are each an error that names
-        the file. ``double_sided`` adds a blank side after a document with an odd number of pages. Without a license
+        and no stored appearance, which would print blank, or a value in a form that asks a viewer to redraw its fields
+        (NeedAppearances), which may print out of date, and a file that can't be read are each an error that names the
+        file. ``double_sided`` adds a blank side after a document with an odd number of pages. Without a license
         key each merged page gets the attribution line in its top-right corner, with no link.
 
         The merge blocks until it is done, with the engine's ``timeout`` and ``max_memory_mb``, as a render does.
@@ -430,7 +431,8 @@ class PdfEngine:
         :raises EngineException: when no piece is given, or more than 10,000; when a scope can't be read or names a page
             the file doesn't have, or none; when the file is not a PDF, can't be read, needs a password to open, or is
             signed or restricted without the option that allows it; when a form field on a piece's page has a value and
-            no stored appearance, which would print blank; or when the split runs past the timeout or needs more than
+            no stored appearance, which would print blank, or a value in a form that asks a viewer to redraw its fields
+            (NeedAppearances), which may print out of date; or when the split runs past the timeout or needs more than
             ``max_memory_mb``, or the engine crashes.
         :raises TypeError: when the source is not a ``PdfSource`` with a name and the PDF's bytes, or ``pieces`` is one
             string rather than a list of them.

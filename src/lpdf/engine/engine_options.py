@@ -14,7 +14,8 @@ class EngineOptions:
     """Construction-time configuration for LpdfEngine.
 
     ``wasm_binary`` is the path of the engine's WASI binary, the one the SDK ships when left out. ``timeout`` is the
-    seconds a render may run before it stops with an ``EngineException``: 5 when left out, no limit at 0.
+    seconds a render may run before it stops with an ``EngineException``: 5 when left out, no limit at 0. A stamp, a
+    merge and a split have the same limit, and their error names them: ``The split timed out after 5 seconds.``
     ``max_memory_mb`` is the megabytes of memory a render may allocate, its data included, before it stops with an
     ``EngineException`` that names the cap: 1024 when left out, from 1 to 4096.
 
