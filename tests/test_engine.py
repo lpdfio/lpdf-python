@@ -300,7 +300,6 @@ class TestDataBinding:
         assert "data" not in payload
 
 
-
 class TestCheckLicenseKey:
     """What the engine makes of a license key. A key that comes back licensed is signed with the key this build
     trusts, which a test has no way to make: the engine's answers here are the ones every build gives, and a paid
@@ -319,7 +318,7 @@ class TestCheckLicenseKey:
             "status": "released_after_term", "product": "lpdf", "tier": "professional",
             "covers": "2027-03-04T00:00:00Z", "license": "L-7K3M9Q", "key": 3,
         }
-        invoke.return_value = report
+        invoke.return_value = dict(report)
 
         assert PdfEngine().set_license_key("paid-key").check_license_key() == report
         payload = _extract_payload(invoke)
