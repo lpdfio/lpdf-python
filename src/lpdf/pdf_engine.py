@@ -164,9 +164,12 @@ class PdfEngine:
         """Ask the engine what a license key is.
 
         Returns the engine's report: ``status`` always — one of ``licensed``, ``no_key``,
-        ``expired``, ``version_mismatch``, ``wrong_product``, ``unknown_key``,
-        ``bad_signature`` or ``malformed`` — plus ``product``, ``tier``, ``expires``,
-        ``license`` and ``key`` once the signature verified.
+        ``expired``, ``released_after_term``, ``version_mismatch``, ``wrong_product``,
+        ``unknown_key``, ``bad_signature`` or ``malformed`` — plus ``product``, ``tier``,
+        ``license`` and ``key`` once the signature verified. A Community key adds ``expires``,
+        when it stops validating; a paid key adds ``covers``, the end of its term: it works on
+        every build of the engine released by then, and reads ``released_after_term`` on a
+        later one.
 
         This is the engine's own verdict, from the same code a render runs, so ``licensed``
         means PDFs come out without the attribution line here. A key the portal considers
