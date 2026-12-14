@@ -299,3 +299,28 @@ class TestDataBinding:
         assert payload["method"] == "render_tree_pdf"
         assert "data" not in payload
 
+
+class TestCheckLicenseKey:
+    """What the engine makes of a license key. A key that comes back licensed is signed with the key this build
+    trusts, which a test has no way to make: the engine's answers here are the ones every build gives, and a paid
+    key's report comes from a stand-in for the engine."""
+
+    def test_without_a_key_the_engine_is_not_licensed(self):
+        assert PdfEngine().check_license_key() == {"status": "no_key"}
+
+    def test_a_key_that_is_not_a_token_is_malformed(self):
+        assert PdfEngine().check_license_key("not-a-key")["status"] == "malformed"
+        assert PdfEngine().set_license_key("not-a-key").check_license_key()["status"] == "malformed"
+
+    @patch("lpdf.engine.wasm_runner.WasmRunner.invoke")
+    def test_a_paid_key_on_a_later_release_reports_the_end_of_its_term(self, invoke):
+        report = {
+            "status": "released_after_term", "product": "lpdf", "tier": "professional",
+            "covers": "2027-03-04T00:00:00Z", "license": "L-7K3M9Q", "key": 3,
+        }
+        invoke.return_value = dict(report)
+
+        assert PdfEngine().set_license_key("paid-key").check_license_key() == report
+        payload = _extract_payload(invoke)
+        assert payload["method"] == "check_license"
+        assert payload["key"] == "paid-key"
